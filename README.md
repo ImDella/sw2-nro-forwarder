@@ -15,6 +15,10 @@ Instead of relying on Switch 1 (`01...`) forwarders that run inside the Switch 1
 - **Also Supports Stock `kaiHEN` `main`:** Still works with stock `SD:/kaihen/bin/game/main` (`/hbmenu.nro` or short root paths `<= 16` chars like `/app1.nro`).
 - **Obsidian Dark Desktop GUI + Built-in Guide (`gui.py` / `launch_gui.bat`):** Powered by CustomTkinter & Pillow with a live Switch 2 HOME tile preview, preset SD paths, random Title ID generator inside donor ACID bounds, collapsible advanced options, and a built-in **How to Use** view.
 
+| Builder | Built-in Guide |
+| :---: | :---: |
+| ![SW2 NRO Forwarder — Builder](images/builder.png) | ![SW2 NRO Forwarder — How to Use](images/guide.png) |
+
 > [!CAUTION]
 > **Keep your console strictly OFFLINE.**
 > Installing unsigned titles onto the HOME menu writes entries to system databases (`ncm` / `ns`). Nintendo bans consoles that connect online with unsigned titles or homebrew telemetry. Removing a title later does not erase internal system logs.
