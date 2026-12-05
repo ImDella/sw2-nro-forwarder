@@ -3,7 +3,8 @@
 > [!CAUTION]
 > ## EXPERIMENTAL SOFTWARE — USE AT YOUR OWN RISK
 > **This project is early, experimental software built for a rapidly changing Switch 2 homebrew ecosystem (`23.0.1` / `kaiHEN` / `SeedSwap`).**
-> Things can break between updates, installing unsigned titles to the HOME menu modifies internal console databases (high **ban risk** if the console ever connects online), and low-level system tools always carry a non-zero risk of data loss or soft-brick. **Keep your console strictly offline, back up your saves, and proceed only if you understand the risks.**
+> **Potential bricks can happen.** Installing unsigned titles to the HOME menu modifies internal console databases and storage, carrying a risk of **permanent or soft console bricks, data/save loss, and Nintendo account/console bans** if the console ever connects online.
+> **I take zero responsibility and provide no warranty for any bricks, bans, corrupted data, or damage to your console. Keep your console strictly offline, back up your saves, and proceed entirely at your own risk.**
 
 Build unencrypted **Switch 2 (`04...`)** custom `.nsp` forwarders for **any `.nro` homebrew app** — complete with your own HOME icon, title, and custom `04...` Title ID — ready to install through **[SeedSwap v1.5.0+](https://github.com/Hinoaaaaaf212/SeedSwap)** on **kaiHEN 20261201.1**.
 
