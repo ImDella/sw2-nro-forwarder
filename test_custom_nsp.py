@@ -377,6 +377,47 @@ class CustomNspTests(unittest.TestCase):
         self.assertIn("g_forwarder_config", once)
         self.assertIn("launching_custom", once)
 
+    def test_edge_cases_sd_prefix_truncation_and_nacp_journal(self) -> None:
+        self.assertEqual(
+            build_nsp.normalize_sd_nro_path("SD:/switch/sphaira/sphaira.nro"),
+            "sdmc:/switch/sphaira/sphaira.nro",
+        )
+        self.assertEqual(
+            build_nsp.normalize_sd_nro_path("sd:switch/app.nro"),
+            "sdmc:/switch/app.nro",
+        )
+        self.assertEqual(
+            build_nsp.normalize_sd_nro_path("sdmc:/hbmenu.nro"),
+            "sdmc:/hbmenu.nro",
+        )
+
+        # 16-byte non-NUL version in NRO ASET NACP truncates cleanly to 15 bytes
+        long_ver_nro = self.root / "longver.nro"
+        default_jpg = build_nsp.generate_default_icon()
+        make_synthetic_nro_with_aset(
+            long_ver_nro, "LongVerApp", "Dev", "1234567890123456", default_jpg
+        )
+        parsed = build_nsp.parse_nro(long_ver_nro)
+        self.assertEqual(parsed["version"], "123456789012345")
+
+        out_nsp = self.root / "longver.nsp"
+        build_nsp.build_custom_nsp(
+            main_path=self.univ_path,
+            npdm_path=self.npdm_path,
+            out_path=out_nsp,
+            name=parsed["name"],
+            author=parsed["author"],
+            version_str=parsed["version"],
+            no_user_select=True,
+        )
+        summary = verify_nsp.verify_nsp(out_nsp)
+        self.assertEqual(summary["user_select"], 0)
+
+        nacp = build_nsp.build_nacp(0x0400F00000001000, "App", "Pub", "1.0.0", True)
+        cache_sz, cache_journal = struct.unpack_from("<QQ", nacp, 0x3170)
+        self.assertEqual(cache_sz, 0x100000)
+        self.assertEqual(cache_journal, 0x100000)
+
     def test_gui_end_to_end_smoke(self) -> None:
         default_jpg = build_nsp.generate_default_icon()
         nro_file = self.root / "switch" / "mytool" / "mytool.nro"
@@ -387,6 +428,9 @@ class CustomNspTests(unittest.TestCase):
         root.withdraw()
         try:
             app = gui.CustomNspApp(root)
+            init_tid = app.title_id_var.get()
+            build_nsp.parse_title_id(init_tid)
+
             self.assertEqual(app._active_tab, "builder")
             self.assertFalse(app._advanced_open)
             app.toggle_advanced()
@@ -403,6 +447,7 @@ class CustomNspTests(unittest.TestCase):
             self.assertEqual(app.name_var.get(), "My Tool")
             self.assertEqual(app.author_var.get(), "AuthorX")
             self.assertEqual(app.nro_path_var.get(), "/switch/mytool/mytool.nro")
+            self.assertNotEqual(app.title_id_var.get(), init_tid)
 
             app.clear_nro()
             self.assertEqual(app.nro_path_var.get(), "")

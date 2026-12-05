@@ -44,7 +44,7 @@ Instead of relying on Switch 1 (`01...`) forwarders that run inside the Switch 1
 2. **`SeedSwap v1.5.0`** or newer copied to `SD:/switch/seedswap.nro`.
 3. Your console's **`prod.keys`** (`header_key` is needed to encrypt NCA headers during installation) at `SD:/switch/prod.keys`.
 4. At least one installed **Switch 2 (`04...`)** game or demo added as a donor host in SeedSwap (`Library` → `-`). Launch that host once if SeedSwap has not stored its `main.npdm` and `codeinfo.bin` yet.
-5. Your target `.nro` file copied onto the Switch 2 microSD card (e.g. `SD:/switch/sphaira/sphaira.nro` or `SD:/hbmenu.nro`).
+5. Your target `.nro` file copied onto the Switch 2 microSD card with **no spaces** in the folder or filename (e.g. `SD:/switch/sphaira/sphaira.nro` or `SD:/hbmenu.nro`).
 
 ### On PC
 - **Python 3.10+**
@@ -80,6 +80,7 @@ Inside the **Builder** tab (check the built-in **How to Use** tab anytime):
    - Name, Publisher, Version, and Icon are extracted automatically from the `.nro`.
    - **SD in PC:** if located under `switch\...`, the exact SD path (e.g. `/switch/sphaira/sphaira.nro`) is filled automatically.
    - **FTP workflow:** pick the `.nro` from your PC Downloads folder for icon/metadata, then confirm or choose the matching SD path in the **`SD .nro Path`** dropdown (or pick a preset like `/hbmenu.nro`, `/switch/sphaira/sphaira.nro`, `/switch/seedswap.nro`).
+   - **No spaces in paths:** avoid spaces in your SD folder and `.nro` filenames (e.g. use `/switch/MyApp/app.nro`, not `/switch/My App/app.nro`).
 2. Select your **`Forwarder Loader (main)`** (`loader_main` is auto-filled if present next to `gui.py`) and your Switch 2 donor **`main.npdm`**.
 3. Click **`Random`** for a unique `04...000` Title ID (inside the donor ACID range) and optionally override the icon via **`Choose Icon...`**.
 4. Click **`Build & Verify NSP`**.

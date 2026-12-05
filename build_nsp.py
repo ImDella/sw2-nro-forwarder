@@ -257,10 +257,14 @@ def normalize_sd_nro_path(text: str) -> str:
         return ""
     if any(ord(ch) < 0x20 for ch in cleaned):
         raise ValueError("Target .nro path contains invalid control characters.")
-    if cleaned.lower().startswith("sdmc:/"):
-        norm = "sdmc:/" + cleaned[6:].lstrip("/")
+    lower = cleaned.lower()
+    if lower.startswith("sdmc:"):
+        rest = cleaned[5:].lstrip("/")
+    elif lower.startswith("sd:"):
+        rest = cleaned[3:].lstrip("/")
     else:
-        norm = "sdmc:/" + cleaned.lstrip("/")
+        rest = cleaned.lstrip("/")
+    norm = f"sdmc:/{rest}"
     if norm == "sdmc:/" or len(norm.encode("utf-8")) >= FWD_PATH_CAP:
         raise ValueError(
             f"Target .nro path must be non-empty and under {FWD_PATH_CAP} UTF-8 bytes."
@@ -413,6 +417,14 @@ def suggest_sd_nro_paths(nro_path: Path) -> list[str]:
     return deduped
 
 
+def _truncate_utf8(text: str, max_bytes: int) -> str:
+    """Truncate text cleanly to at most max_bytes UTF-8 bytes."""
+    raw = text.encode("utf-8")
+    if len(raw) <= max_bytes:
+        return text
+    return raw[:max_bytes].decode("utf-8", errors="ignore").strip()
+
+
 def _first_nonempty_cstr(buf: bytes) -> str:
     text = buf.split(b"\x00", 1)[0].decode("utf-8", errors="ignore").strip()
     return text
@@ -445,17 +457,17 @@ def parse_nro(nro_path: Path) -> dict:
                 base = i * 0x300
                 cand_name = _first_nonempty_cstr(nacp[base : base + 0x200])
                 if cand_name:
-                    name = cand_name
+                    name = _truncate_utf8(cand_name, 0x1FF) or name
                     break
             for i in range(16):
                 base = i * 0x300
                 cand_auth = _first_nonempty_cstr(nacp[base + 0x200 : base + 0x300])
                 if cand_auth:
-                    author = cand_auth
+                    author = _truncate_utf8(cand_auth, 0xFF) or author
                     break
             cand_ver = _first_nonempty_cstr(nacp[0x3060:0x3070])
             if cand_ver:
-                version = cand_ver
+                version = _truncate_utf8(cand_ver, 0x0F) or version
 
     return {
         "name": name,
@@ -959,6 +971,7 @@ def build_nacp(
     if no_user_select:
         struct.pack_into("<Q", nacp, 0x3168, 0x400000)
         struct.pack_into("<Q", nacp, 0x3170, 0x100000)
+        struct.pack_into("<Q", nacp, 0x3178, 0x100000)
     else:
         struct.pack_into("<Q", nacp, 0x3080, 0x100000)
         struct.pack_into("<Q", nacp, 0x3088, 0x100000)
@@ -1073,8 +1086,12 @@ def build_custom_nsp(
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
-    tmp_path.write_bytes(nsp_bytes)
-    os.replace(tmp_path, out_path)
+    try:
+        tmp_path.write_bytes(nsp_bytes)
+        os.replace(tmp_path, out_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
     if verify:
         from verify_nsp import verify_nsp

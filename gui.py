@@ -153,7 +153,7 @@ class CustomNspApp:
         self.name_var = tk.StringVar(value="Custom App")
         self.author_var = tk.StringVar(value="Homebrew")
         self.version_var = tk.StringVar(value="1.0.0")
-        self.title_id_var = tk.StringVar(value="0400F00000000000")
+        self.title_id_var = tk.StringVar(value=build_nsp.random_sw2_title_id().upper())
         self.no_user_select_var = tk.BooleanVar(value=False)
 
         self.icon_path: Path | None = None
@@ -918,6 +918,10 @@ class CustomNspApp:
                     "• FTP workflow: pick the local .nro from Downloads for icon/metadata, then confirm SD Card .nro Path.",
                     MUTED,
                 ),
+                (
+                    "• Avoid spaces in SD paths: keep folder and .nro filenames free of spaces (e.g. /switch/sphaira/sphaira.nro).",
+                    MUTED,
+                ),
             ],
         )
 
@@ -1288,6 +1292,7 @@ class CustomNspApp:
 
         out_dir = Path(self.out_var.get().strip() or ".").parent
         self.out_var.set(str(out_dir / f"{nro_path.stem}_sw2.nsp"))
+        self.on_random_title_id()
         self._set_pill(
             self.nro_hint_pill,
             self.nro_hint_label,
