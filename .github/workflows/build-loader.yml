@@ -1,0 +1,104 @@
+name: test-and-build-loader
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OUNCE_DEVKIT_SHA: 707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
+  OUNCE_HBLOADER_SHA: 36b31e89e72be2b22931dd9d0edf7473d6c30069
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system & Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-tk xvfb
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests (including headless GUI test)
+        run: xvfb-run -a python -m unittest discover -v
+
+  build-loader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Pillow
+        run: pip install -r requirements.txt
+
+      - name: Build ounce-devkit Docker image (${{ env.OUNCE_DEVKIT_SHA }})
+        run: |
+          git clone --quiet https://github.com/ouncebrew/ounce-devkit.git "$RUNNER_TEMP/ounce-devkit"
+          git -C "$RUNNER_TEMP/ounce-devkit" checkout --quiet "$OUNCE_DEVKIT_SHA"
+          docker build --quiet -t ounce-devkit "$RUNNER_TEMP/ounce-devkit"
+
+      - name: Clone, patch & compile universal ounce-hbloader
+        run: |
+          git clone --quiet https://github.com/ouncebrew/ounce-hbloader.git "$RUNNER_TEMP/ounce-hbloader"
+          git -C "$RUNNER_TEMP/ounce-hbloader" checkout --quiet "$OUNCE_HBLOADER_SHA"
+          python3 loader/patch_hbloader.py "$RUNNER_TEMP/ounce-hbloader/switch2/clean_main.cpp"
+          docker run --rm -v "$RUNNER_TEMP/ounce-hbloader:/work" -w /work ounce-devkit make -C switch2 -f Makefile.clean
+          cp "$RUNNER_TEMP/ounce-hbloader/build/clean/main" loader_main
+          sha256sum loader_main
+
+      - name: Verify loader_main NSO0 mode == universal
+        run: |
+          python -c "
+          from pathlib import Path
+          import build_nsp, verify_nsp
+          data = Path('loader_main').read_bytes()
+          verify_nsp._verify_nso(data)
+          info = build_nsp.inspect_nso(data)
+          print('inspect_nso:', info)
+          assert info['mode'] == 'universal', f'Expected universal mode, got {info}'
+          "
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loader_main
+          path: loader_main
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, build-loader]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: loader_main
+
+      - name: Attach loader_main to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" loader_main --clobber --repo "$GITHUB_REPOSITORY"
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" loader_main \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Place loader_main next to gui.py / build_nsp.py to forward any .nro path and arguments. loader_main is built from ouncebrew/ounce-hbloader & switchbrew/nx-hbloader (ISC License)."
