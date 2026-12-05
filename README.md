@@ -15,6 +15,8 @@ Instead of relying on Switch 1 (`01...`) forwarders that run inside the Switch 1
 - **Also Supports Stock `kaiHEN` `main`:** Still works with stock `SD:/kaihen/bin/game/main` (`/hbmenu.nro` or short root paths `<= 16` chars like `/app1.nro`).
 - **Obsidian Dark Desktop GUI + Built-in Guide (`gui.py` / `launch_gui.bat`):** Powered by CustomTkinter & Pillow with a live Switch 2 HOME tile preview, preset SD paths, random Title ID generator inside donor ACID bounds, collapsible advanced options, and a built-in **How to Use** view.
 
+![Switch 2 HOME menu running a custom hbmenu forwarder](images/home_preview.jpg)
+
 | Builder | Built-in Guide |
 | :---: | :---: |
 | ![SW2 NRO Forwarder — Builder](images/builder.png) | ![SW2 NRO Forwarder — How to Use](images/guide.png) |
