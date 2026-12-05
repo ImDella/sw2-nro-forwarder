@@ -14,6 +14,14 @@ loader_main
 *.nso
 *.nro
 
+# C / Switch 2 NRO build artifacts
+nro/build/
+*.o
+*.d
+*.elf
+*.nacp
+*.exe
+
 # Python & packaging artifacts
 __pycache__/
 *.py[cod]

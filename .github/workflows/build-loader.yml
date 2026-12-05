@@ -73,10 +73,120 @@ jobs:
           assert info['mode'] == 'universal', f'Expected universal mode, got {info}'
           "
 
+      - name: Generate embedded_loader C source from loader_main
+        run: |
+          python3 nro/tools/embed_bin.py loader_main nro/build/embedded_loader.c nro/build/embedded_loader.h EMBEDDED_LOADER_MAIN
+
+      - name: Compile & run Switch 2 NRO core C tests + cross-verify NSPs
+        run: |
+          python - <<'PY'
+          import io, shutil, struct, subprocess, sys
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          import test_custom_nsp, verify_nsp
+
+          tdir = Path(r"${{ runner.temp }}") / "nro-test"
+          if tdir.exists():
+              shutil.rmtree(tdir)
+          sd = tdir / "sd"
+          for sub in ("switch/sw2-nro-forwarder", "switch/Checkpoint", "switch/noicon", "switch/resize", "switch/seedswap/nsp", "switch/seedswap/hosts/0400999988880000", "switch/seedswap/hosts/0100111122220000", "kaihen/bin/game"):
+              (sd / sub).mkdir(parents=True, exist_ok=True)
+
+          (sd / "switch/sw2-nro-forwarder/main.npdm").write_bytes(test_custom_nsp.make_synthetic_sw2_npdm(0x0400123456780000))
+          sw2h = sd / "switch/seedswap/hosts/0400999988880000"
+          (sw2h / "main.npdm").write_bytes(test_custom_nsp.make_synthetic_sw2_npdm(0x0400999988880000))
+          (sw2h / "host.ini").write_text("name=Zelda Ocarina SW2\n", encoding="utf-8")
+
+          sw1 = bytearray(0x80 + 0x60 + 0x240)
+          sw1[0:4] = b"META"
+          struct.pack_into("<IIII", sw1, 0x70, 0x80, 0x60, 0xE0, 0x240)
+          sw1[0x80:0x84] = b"ACI0"
+          struct.pack_into("<Q", sw1, 0x90, 0x0100111122220000)
+          sw1[0xE0 + 0x200 : 0xE0 + 0x204] = b"ACID"
+          (sd / "switch/seedswap/hosts/0100111122220000/main.npdm").write_bytes(bytes(sw1))
+          (sd / "kaihen/bin/game/main").write_bytes(test_custom_nsp.make_synthetic_nso("stock_hbloader"))
+
+          def make_nro(path, name="", author="", version="", icon_bytes=None, has_aset=True):
+              nro_sz = 0x200
+              b = bytearray(nro_sz)
+              b[0x10:0x14] = b"NRO0"
+              struct.pack_into("<I", b, 0x18, nro_sz)
+              if not has_aset:
+                  path.write_bytes(bytes(b))
+                  return
+              ic = icon_bytes or b""
+              nacp = bytearray(0x4000)
+              if name: nacp[:len(name.encode())] = name.encode()
+              if author: nacp[0x200:0x200+len(author.encode())] = author.encode()
+              if version: nacp[0x3060:0x3060+len(version.encode())] = version.encode()
+              aset = bytearray(0x38)
+              aset[0:4] = b"ASET"
+              struct.pack_into("<QQQQ", aset, 8, 0x38 if ic else 0, len(ic), 0x38 + len(ic), len(nacp))
+              path.write_bytes(bytes(b) + bytes(aset) + ic + bytes(nacp))
+
+          im1 = Image.new("RGB", (256, 256), (18, 52, 86))
+          b1 = io.BytesIO(); im1.save(b1, format="JPEG", quality=90, progressive=False)
+          im2 = Image.new("RGBA", (300, 200), (255, 83, 100, 200))
+          b2 = io.BytesIO(); im2.save(b2, format="PNG")
+
+          make_nro(sd / "hbmenu.nro", "hbmenu", "switchbrew", "3.6.0", b1.getvalue(), True)
+          make_nro(sd / "switch/Checkpoint/Checkpoint.nro", "Checkpoint", "Bernardo Giordano", "3.8.0", b1.getvalue(), True)
+          make_nro(sd / "switch/noicon/app.nro", has_aset=False)
+          make_nro(sd / "switch/resize/app.nro", "ResizeApp", "Tester", "0.9.1", b2.getvalue(), True)
+
+          objs = []
+          for cf, extra in [
+              ("nro/source/stb_impl.c", ["-Wno-unused-function", "-Wno-sign-compare", "-Wno-unused-but-set-variable"]),
+              ("nro/source/sha256.c", ["-Wall", "-Wextra", "-Werror"]),
+              ("nro/source/lz4_min.c", ["-Wall", "-Wextra", "-Werror"]),
+              ("nro/source/nsp_core.c", ["-Wall", "-Wextra", "-Werror"]),
+              ("nro/source/nro_scan.c", ["-Wall", "-Wextra", "-Werror"]),
+              ("nro/build/embedded_loader.c", ["-Wall", "-Wextra", "-Werror"]),
+              ("nro/tests/test_nsp_core.c", ["-Wall", "-Wextra", "-Werror"]),
+          ]:
+              o = tdir / (Path(cf).stem + ".o")
+              subprocess.run(["gcc", "-std=c11", "-O2", *extra, "-Inro/source", "-Inro/third_party", "-Inro/build", "-c", cf, "-o", str(o)], check=True)
+              objs.append(str(o))
+
+          exe = tdir / "test_nsp_core"
+          subprocess.run(["gcc", *objs, "-lm", "-o", str(exe)], check=True)
+          subprocess.run([str(exe), str(tdir)], check=True)
+
+          nsps = sorted((tdir / "out").glob("*.nsp"))
+          assert len(nsps) == 4
+          for p in nsps:
+              print("verify_nsp:", verify_nsp.verify_nsp(p))
+          PY
+
+      - name: Compile sw2-nro-forwarder.nro with ounce-devkit
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work ounce-devkit make -C nro SKIP_EMBED=1
+          sha256sum sw2-nro-forwarder.nro
+
+      - name: Verify sw2-nro-forwarder.nro ASET metadata & icon
+        run: |
+          python -c "
+          import io
+          from pathlib import Path
+          from PIL import Image
+          import build_nsp
+          nro = Path('sw2-nro-forwarder.nro')
+          meta = build_nsp.parse_nro(nro)
+          print('parse_nro:', {k: v for k, v in meta.items() if k != 'icon_bytes'})
+          assert meta['name'] == 'SW2 NRO Forwarder', meta
+          assert meta['author'] == 'ImDella', meta
+          assert meta['version'] == '1.1.0', meta
+          build_nsp.validate_baseline_jpeg(meta['icon_bytes'])
+          with Image.open(io.BytesIO(meta['icon_bytes'])) as im:
+              assert im.size == (256, 256), im.size
+          "
+
       - uses: actions/upload-artifact@v4
         with:
-          name: loader_main
-          path: loader_main
+          name: release-assets
+          path: |
+            loader_main
+            sw2-nro-forwarder.nro
           if-no-files-found: error
 
   release:
@@ -88,25 +198,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: loader_main
+          name: release-assets
 
-      - name: Attach loader_main to GitHub Release
+      - name: Attach sw2-nro-forwarder.nro & loader_main to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTES=$(cat <<'EOF'
-          Download **`loader_main`** and place it next to `gui.py` / `build_nsp.py` **only if you want to forward `.nro` apps other than `/hbmenu.nro`** (e.g. `/switch/sphaira/sphaira.nro`, `/switch/Checkpoint/Checkpoint.nro`, RetroArch, or custom launch arguments).
+          ### Downloads
+          - **`sw2-nro-forwarder.nro`** — Copy to `SD:/switch/sw2-nro-forwarder/` to build and verify Switch 2 forwarder `.nsp` packages directly on your Switch 2 (universal `loader_main` is already built in; automatically discovers Switch 2 donor `main.npdm` files from SeedSwap `hosts/` or lets you pick one via `R`).
+          - **`loader_main`** — Only needed alongside `gui.py` / `build_nsp.py` on PC **if you want to forward `.nro` apps other than `/hbmenu.nro`** (e.g. Sphaira, Checkpoint, RetroArch, or custom launch arguments). If you only want `/hbmenu.nro` from PC, kaiHEN's stock `SD:/kaihen/bin/game/main` works out of the box.
 
-          - If you **only** want a `/hbmenu.nro` forwarder on HOME, kaiHEN's stock `SD:/kaihen/bin/game/main` already works out of the box without `loader_main` (`loader_main` also works for `/hbmenu.nro` if you prefer).
-          - Built from `ouncebrew/ounce-hbloader` & `switchbrew/nx-hbloader` (ISC License).
+          ### Licenses
+          - Python tool & C11 Switch 2 `.nro` app source: **MIT License**.
+          - `loader_main` & embedded forwarder binary: built from `ouncebrew/ounce-hbloader` & `switchbrew/nx-hbloader` (**ISC License**), linked with `libounce`.
           EOF
           )
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" loader_main --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$GITHUB_REF_NAME" sw2-nro-forwarder.nro loader_main --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$GITHUB_REF_NAME" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" loader_main \
+          gh release create "$GITHUB_REF_NAME" sw2-nro-forwarder.nro loader_main \
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
             --notes "$NOTES"
