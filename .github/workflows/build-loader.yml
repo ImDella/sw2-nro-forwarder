@@ -94,11 +94,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          NOTES=$(cat <<'EOF'
+          Download **`loader_main`** and place it next to `gui.py` / `build_nsp.py` **only if you want to forward `.nro` apps other than `/hbmenu.nro`** (e.g. `/switch/sphaira/sphaira.nro`, `/switch/Checkpoint/Checkpoint.nro`, RetroArch, or custom launch arguments).
+
+          - If you **only** want a `/hbmenu.nro` forwarder on HOME, kaiHEN's stock `SD:/kaihen/bin/game/main` already works out of the box without `loader_main` (`loader_main` also works for `/hbmenu.nro` if you prefer).
+          - Built from `ouncebrew/ounce-hbloader` & `switchbrew/nx-hbloader` (ISC License).
+          EOF
+          )
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" loader_main --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
             exit 0
           fi
           gh release create "$GITHUB_REF_NAME" loader_main \
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
-            --notes "Place loader_main next to gui.py / build_nsp.py to forward any .nro path and arguments. loader_main is built from ouncebrew/ounce-hbloader & switchbrew/nx-hbloader (ISC License)."
+            --notes "$NOTES"

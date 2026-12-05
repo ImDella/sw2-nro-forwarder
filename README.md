@@ -54,9 +54,9 @@ Instead of relying on Switch 1 (`01...`) forwarders that run inside the Switch 1
 
 ## Quick Setup (Files Needed)
 
-1. **Universal Loader (`loader_main`):**
-   - Download **`loader_main`** from this repository's **Releases** (or the GitHub Actions `build-loader` artifact) and place it next to `gui.py` — the GUI detects it automatically!
-   - *(Alternatively, use stock `SD:/kaihen/bin/game/main` for `/hbmenu.nro` / short `<= 16`-char root paths, or build `loader_main` yourself with [`loader/README.md`](loader/README.md).)*
+1. **Universal Loader (`loader_main`) — only needed for `.nro` apps other than `/hbmenu.nro`:**
+   - Download **`loader_main`** from this repository's **Releases** and place it next to `gui.py` (the GUI detects it automatically) **if you want to forward apps like Sphaira, Checkpoint, RetroArch, etc.**
+   - If you **only** want a `/hbmenu.nro` forwarder on HOME (or short `<= 16`-char root paths), kaiHEN's stock `SD:/kaihen/bin/game/main` already works directly without downloading `loader_main` *(you can also build `loader_main` yourself with [`loader/README.md`](loader/README.md))*.
 2. **Donor NPDM (`main.npdm`):**
    - Copy `SD:/switch/seedswap/hosts/<04...>/main.npdm` *(or `SD:/seedswap/hosts/<04...>/main.npdm` on older SD layouts)* to your PC.
    - *(Keep `codeinfo.bin` inside the host folder on your microSD — SeedSwap needs it during installation.)*
