@@ -12,7 +12,7 @@ Instead of Switch 1 (`01...`) forwarders that run inside the Switch 1 compatibil
 
 | Switch 2 App (`sw2-nro-forwarder.nro`) | Result on Switch 2 HOME |
 | :---: | :---: |
-| ![SW2 NRO Forwarder — Switch 2 .nro](images/nro_ui.png) | ![Switch 2 HOME menu running a custom hbmenu forwarder](images/home_preview.jpg) |
+| ![SW2 NRO Forwarder — Switch 2 .nro](images/nro_ui.jpg) | ![Switch 2 HOME menu running a custom hbmenu forwarder](images/home_preview.jpg) |
 
 ---
 
