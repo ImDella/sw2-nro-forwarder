@@ -123,6 +123,10 @@ def parse_title_id(text: str) -> int:
         raise ValueError(
             f"Title ID 0x{tid:016x} must end with 000 (application base ID)."
         )
+    if tid < SW2_PID_MIN:
+        raise ValueError(
+            f"Title ID 0x{tid:016x} must be >= 0x{SW2_PID_MIN:016x} (application range)."
+        )
     return tid
 
 
@@ -944,9 +948,9 @@ def build_nacp(
     no_user_select: bool,
 ) -> bytes:
     """Build a 0x4000-byte control.nacp matching SeedSwap home.c/nupkg.c expectations."""
-    name_b = name.encode("utf-8")
-    author_b = author.encode("utf-8")
-    ver_b = version_str.encode("utf-8")
+    name_b = name.strip().encode("utf-8")
+    author_b = author.strip().encode("utf-8")
+    ver_b = version_str.strip().encode("utf-8")
     if not name_b or len(name_b) > 0x1FF:
         raise ValueError("Title name must be 1..511 UTF-8 bytes.")
     if not author_b or len(author_b) > 0xFF:

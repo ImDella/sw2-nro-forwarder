@@ -14,6 +14,7 @@ IVFC_BLOCK = 0x4000
 IVFC_LEVELS = 6
 MAX_ICON_BYTES = 0x20000
 ROMFS_NONE = 0xFFFFFFFF
+SW2_PID_MIN = 0x0400000000010000
 
 NCA_PROGRAM = 0
 NCA_META = 1
@@ -352,7 +353,10 @@ def _verify_nca(name: str, data: bytes) -> dict:
     nca_type = data[0x205]
     nca_size, program_id = struct.unpack_from("<QQ", data, 0x208)
     _require(nca_size == len(data), f"{name}: header size {nca_size} != actual {len(data)}.")
-    _require((program_id >> 56) == 0x04 and (program_id & 0xFFF) == 0, f"{name}: invalid Switch 2 ID 0x{program_id:016x}.")
+    _require(
+        (program_id >> 56) == 0x04 and (program_id & 0xFFF) == 0 and program_id >= SW2_PID_MIN,
+        f"{name}: invalid Switch 2 ID 0x{program_id:016x}.",
+    )
     _require(data[0x230:0x240] == b"\x00" * 16, f"{name}: plain NCA must have zeroed rights_id.")
 
     sections: list[tuple[bytes, bytes]] = []

@@ -72,6 +72,8 @@ static void test_paths_and_title_ids(void) {
     assert(tid == 0x0400F12345678000ULL);
     assert(!nsp_parse_title_id("0100000000001000", &tid, err, sizeof(err)));
     assert(!nsp_parse_title_id("0400000000001001", &tid, err, sizeof(err)));
+    assert(!nsp_parse_title_id("0400000000000000", &tid, err, sizeof(err)));
+    assert(!nsp_parse_title_id("0400000000001000", &tid, err, sizeof(err)));
 
     NspNpdmInfo fake_donor;
     memset(&fake_donor, 0, sizeof(fake_donor));
@@ -221,6 +223,87 @@ static void test_scan_and_build_four_nsps(const char *test_dir) {
     nro_app_list_free(&apps);
 }
 
+static void test_nacp_trim_and_icon_reencode(void) {
+    char err[256];
+    uint8_t *nacp = NULL;
+    size_t nacp_len = 0u;
+
+    assert(!nsp_build_nacp(0x0400F00000000000ULL, "   ", "Dev", "1.0.0", false, &nacp, &nacp_len, err, sizeof(err)));
+    assert(nacp == NULL);
+    assert(!nsp_build_nacp(0x0400F00000000000ULL, "App", "\t \r\n", "1.0.0", false, &nacp, &nacp_len, err, sizeof(err)));
+    assert(nacp == NULL);
+    assert(!nsp_build_nacp(0x0400F00000000000ULL, "App", "Dev", "   ", false, &nacp, &nacp_len, err, sizeof(err)));
+    assert(nacp == NULL);
+
+    assert(nsp_build_nacp(0x0400F00000000000ULL, "  CleanApp  ", "\tCleanDev\n", " 1.2 ", false, &nacp, &nacp_len, err, sizeof(err)));
+    assert(nacp != NULL && nacp_len == 0x4000u);
+    assert(strcmp((const char *)nacp, "CleanApp") == 0);
+    assert(strcmp((const char *)(nacp + 0x200u), "CleanDev") == 0);
+    assert(strcmp((const char *)(nacp + 0x3060u), "1.2") == 0);
+    free(nacp);
+    nacp = NULL;
+
+    uint8_t *base_jpg = NULL;
+    size_t base_len = 0u;
+    assert(nsp_prepare_icon_jpeg(NULL, 0u, &base_jpg, &base_len, err, sizeof(err)));
+    assert(base_jpg != NULL && base_len > 4u);
+
+    /* Inject dummy APP1/Exif segment right after SOI (FF D8) */
+    static const uint8_t app1[12] = {0xFFu, 0xE1u, 0x00u, 0x0Au, 'E', 'x', 'i', 'f', 0u, 0u, 0u, 0u};
+    size_t dirty_len = base_len + sizeof(app1);
+    uint8_t *dirty_jpg = (uint8_t *)malloc(dirty_len);
+    assert(dirty_jpg != NULL);
+    dirty_jpg[0] = 0xFFu;
+    dirty_jpg[1] = 0xD8u;
+    memcpy(dirty_jpg + 2u, app1, sizeof(app1));
+    memcpy(dirty_jpg + 2u + sizeof(app1), base_jpg + 2u, base_len - 2u);
+
+    int w = 0, h = 0;
+    assert(nsp_validate_baseline_jpeg(dirty_jpg, dirty_len, &w, &h, err, sizeof(err)));
+    assert(w == 256 && h == 256);
+
+    uint8_t *reenc_jpg = NULL;
+    size_t reenc_len = 0u;
+    assert(nsp_prepare_icon_jpeg(dirty_jpg, dirty_len, &reenc_jpg, &reenc_len, err, sizeof(err)));
+    assert(reenc_jpg != NULL && reenc_len >= 4u);
+    assert(reenc_jpg[0] == 0xFFu && reenc_jpg[1] == 0xD8u && reenc_jpg[2] == 0xFFu && reenc_jpg[3] == 0xE0u);
+
+    size_t pos = 2u;
+    bool saw_app1 = false;
+    while (pos < reenc_len) {
+        assert(reenc_jpg[pos] == 0xFFu);
+        while (pos < reenc_len && reenc_jpg[pos] == 0xFFu) {
+            pos++;
+        }
+        assert(pos < reenc_len);
+        uint8_t marker = reenc_jpg[pos++];
+        if (marker == 0xE1u) {
+            saw_app1 = true;
+        }
+        if (marker == 0xDAu || marker == 0xD9u) {
+            break;
+        }
+        if (marker == 0x00u || marker == 0x01u || (marker >= 0xD0u && marker <= 0xD7u)) {
+            continue;
+        }
+        assert(pos + 2u <= reenc_len);
+        uint16_t seg_len = (uint16_t)(((uint16_t)reenc_jpg[pos] << 8) | reenc_jpg[pos + 1u]);
+        assert(seg_len >= 2u && pos + seg_len <= reenc_len);
+        pos += seg_len;
+    }
+    assert(!saw_app1);
+
+    w = 0;
+    h = 0;
+    assert(nsp_validate_baseline_jpeg(reenc_jpg, reenc_len, &w, &h, err, sizeof(err)));
+    assert(w == 256 && h == 256);
+
+    free(reenc_jpg);
+    free(dirty_jpg);
+    free(base_jpg);
+    printf("[PASS] test_nacp_trim_and_icon_reencode\n");
+}
+
 int main(int argc, char **argv) {
     assert(argc >= 2);
     test_sha256_vectors();
@@ -228,6 +311,7 @@ int main(int argc, char **argv) {
     test_paths_and_title_ids();
     test_nso_rejection_and_loader();
     test_scan_and_build_four_nsps(argv[1]);
+    test_nacp_trim_and_icon_reencode();
     printf("ALL C CORE TESTS PASSED.\n");
     return 0;
 }

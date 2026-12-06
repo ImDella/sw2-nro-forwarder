@@ -430,6 +430,15 @@ bool nsp_parse_title_id(const char *text, uint64_t *out_tid, char *err, size_t e
         );
         return false;
     }
+    if (tid < NSP_SW2_PID_MIN) {
+        set_err(
+            err,
+            err_cap,
+            "Title ID 0x%016llx must be >= 0x0400000000010000 (application range).",
+            (unsigned long long)tid
+        );
+        return false;
+    }
     *out_tid = tid;
     return true;
 }
@@ -1641,6 +1650,20 @@ static void stbi_append_fn(void *ctx, void *chunk, int size) {
     b->len += add;
 }
 
+static void trim_ascii_slice(const char *s, const char **out_ptr, size_t *out_len) {
+    while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n') {
+        s++;
+    }
+    size_t len = strlen(s);
+    while (len > 0u &&
+           (s[len - 1u] == ' ' || s[len - 1u] == '\t' ||
+            s[len - 1u] == '\r' || s[len - 1u] == '\n')) {
+        len--;
+    }
+    *out_ptr = s;
+    *out_len = len;
+}
+
 bool nsp_prepare_icon_jpeg(
     const uint8_t *icon_bytes_opt,
     size_t icon_size,
@@ -1655,22 +1678,6 @@ bool nsp_prepare_icon_jpeg(
     }
     *out_jpeg = NULL;
     *out_jpeg_len = 0;
-
-    if (icon_bytes_opt && icon_size > 0u) {
-        int w = 0, h = 0;
-        if (nsp_validate_baseline_jpeg(icon_bytes_opt, icon_size, &w, &h, NULL, 0) &&
-            w == 256 && h == 256) {
-            uint8_t *copy = (uint8_t *)malloc(icon_size);
-            if (!copy) {
-                set_err(err, err_cap, "Out of memory copying baseline JPEG icon.");
-                return false;
-            }
-            memcpy(copy, icon_bytes_opt, icon_size);
-            *out_jpeg = copy;
-            *out_jpeg_len = icon_size;
-            return true;
-        }
-    }
 
     uint8_t *rgb = NULL;
     if (!decode_and_resize_icon_rgb(icon_bytes_opt, icon_size, &rgb, err, err_cap)) {
@@ -1721,9 +1728,16 @@ bool nsp_build_nacp(
     *out_nacp = NULL;
     *out_len = 0;
 
-    size_t name_len = strlen(name);
-    size_t auth_len = strlen(author);
-    size_t ver_len = strlen(version_str);
+    const char *name_ptr = NULL;
+    const char *auth_ptr = NULL;
+    const char *ver_ptr = NULL;
+    size_t name_len = 0u;
+    size_t auth_len = 0u;
+    size_t ver_len = 0u;
+    trim_ascii_slice(name, &name_ptr, &name_len);
+    trim_ascii_slice(author, &auth_ptr, &auth_len);
+    trim_ascii_slice(version_str, &ver_ptr, &ver_len);
+
     if (name_len == 0u || name_len > 0x1FFu) {
         set_err(err, err_cap, "Title name must be 1..511 UTF-8 bytes.");
         return false;
@@ -1745,15 +1759,15 @@ bool nsp_build_nacp(
 
     for (size_t i = 0; i < 16u; i++) {
         size_t base = 0x300u * i;
-        memcpy(nacp + base, name, name_len);
-        memcpy(nacp + base + 0x200u, author, auth_len);
+        memcpy(nacp + base, name_ptr, name_len);
+        memcpy(nacp + base + 0x200u, auth_ptr, auth_len);
     }
 
     nacp[0x3025u] = no_user_select ? 0u : 1u;
     wr32_le(nacp + 0x302Cu, 1u); /* SupportedLanguageFlag: American English */
     nacp[0x3035u] = 2u;          /* VideoCapture: On */
     wr64_le(nacp + 0x3038u, title_id);
-    memcpy(nacp + 0x3060u, version_str, ver_len);
+    memcpy(nacp + 0x3060u, ver_ptr, ver_len);
     wr64_le(nacp + 0x3070u, title_id + 0x1000ULL);
     wr64_le(nacp + 0x3078u, title_id);
 
@@ -2638,7 +2652,9 @@ static bool verify_nca_entry(
         set_err(err, err_cap, "%s: header size mismatch.", name);
         return false;
     }
-    if ((out->program_id >> 56) != 0x04ULL || (out->program_id & 0xFFFULL) != 0ULL) {
+    if ((out->program_id >> 56) != 0x04ULL ||
+        (out->program_id & 0xFFFULL) != 0ULL ||
+        out->program_id < NSP_SW2_PID_MIN) {
         set_err(err, err_cap, "%s: invalid Switch 2 ID.", name);
         return false;
     }

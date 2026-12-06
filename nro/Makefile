@@ -7,7 +7,7 @@ SKIP_EMBED  ?= 0
 
 APP_TITLE   := SW2 NRO Forwarder
 APP_AUTHOR  := ImDella
-APP_VERSION := 1.1.0
+APP_VERSION := 1.1.1
 
 PREFIX      := $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-
 CC          := $(PREFIX)gcc

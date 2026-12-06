@@ -362,6 +362,22 @@ class CustomNspTests(unittest.TestCase):
                 title_id_str="0400F00000000800",
             )
 
+        with self.assertRaisesRegex(ValueError, "0400000000010000"):
+            build_nsp.parse_title_id("0400000000000000")
+        with self.assertRaisesRegex(ValueError, "0400000000010000"):
+            build_nsp.parse_title_id("0400000000001000")
+
+        with self.assertRaisesRegex(ValueError, "Title name"):
+            build_nsp.build_nacp(0x0400F00000000000, "   ", "Dev", "1.0.0", False)
+        with self.assertRaisesRegex(ValueError, "Publisher"):
+            build_nsp.build_nacp(0x0400F00000000000, "App", "\t  ", "1.0.0", False)
+        trimmed = build_nsp.build_nacp(
+            0x0400F00000000000, "  TrimApp  ", "  TrimDev ", " 1.2 ", False
+        )
+        self.assertEqual(trimmed[0:0x200].split(b"\x00", 1)[0], b"TrimApp")
+        self.assertEqual(trimmed[0x200:0x300].split(b"\x00", 1)[0], b"TrimDev")
+        self.assertEqual(trimmed[0x3060:0x3070].split(b"\x00", 1)[0], b"1.2")
+
     def test_loader_patcher_idempotent(self) -> None:
         sample = (
             "#include <kaihen.h>\n\nnamespace {\n"

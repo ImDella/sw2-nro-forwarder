@@ -175,7 +175,7 @@ jobs:
           print('parse_nro:', {k: v for k, v in meta.items() if k != 'icon_bytes'})
           assert meta['name'] == 'SW2 NRO Forwarder', meta
           assert meta['author'] == 'ImDella', meta
-          assert meta['version'] == '1.1.0', meta
+          assert meta['version'] == '1.1.1', meta
           build_nsp.validate_baseline_jpeg(meta['icon_bytes'])
           with Image.open(io.BytesIO(meta['icon_bytes'])) as im:
               assert im.size == (256, 256), im.size

@@ -100,6 +100,26 @@ struct UiState {
     bool donor_pick_from_startup;
 };
 
+static void trim_ascii_whitespace(char *s) {
+    if (!s || !s[0]) {
+        return;
+    }
+    char *start = s;
+    while (*start == ' ' || *start == '\t' || *start == '\r' || *start == '\n') {
+        start++;
+    }
+    size_t len = strlen(start);
+    while (len > 0u &&
+           (start[len - 1u] == ' ' || start[len - 1u] == '\t' ||
+            start[len - 1u] == '\r' || start[len - 1u] == '\n')) {
+        len--;
+    }
+    if (start != s && len > 0u) {
+        memmove(s, start, len);
+    }
+    s[len] = '\0';
+}
+
 static bool hit_rect(const UiRect *r, int x, int y) {
     return x >= r->x && x < r->x + r->w && y >= r->y && y < r->y + r->h;
 }
@@ -530,9 +550,11 @@ static void execute_edit_item(UiState *ui) {
         case 2: {
             if (ui->cb.edit_text) {
                 char buf[512];
-                if (ui->cb.edit_text(ui->cb.ctx, "Tile Name (HOME Menu)", ui->edit_name, buf, sizeof(buf), 120u) &&
-                    buf[0] != '\0') {
-                    snprintf(ui->edit_name, sizeof(ui->edit_name), "%s", buf);
+                if (ui->cb.edit_text(ui->cb.ctx, "Tile Name (HOME Menu)", ui->edit_name, buf, sizeof(buf), 120u)) {
+                    trim_ascii_whitespace(buf);
+                    if (buf[0] != '\0') {
+                        snprintf(ui->edit_name, sizeof(ui->edit_name), "%s", buf);
+                    }
                 }
             }
             break;
@@ -540,9 +562,11 @@ static void execute_edit_item(UiState *ui) {
         case 3: {
             if (ui->cb.edit_text) {
                 char buf[256];
-                if (ui->cb.edit_text(ui->cb.ctx, "Publisher / Author", ui->edit_author, buf, sizeof(buf), 80u) &&
-                    buf[0] != '\0') {
-                    snprintf(ui->edit_author, sizeof(ui->edit_author), "%s", buf);
+                if (ui->cb.edit_text(ui->cb.ctx, "Publisher / Author", ui->edit_author, buf, sizeof(buf), 80u)) {
+                    trim_ascii_whitespace(buf);
+                    if (buf[0] != '\0') {
+                        snprintf(ui->edit_author, sizeof(ui->edit_author), "%s", buf);
+                    }
                 }
             }
             break;
