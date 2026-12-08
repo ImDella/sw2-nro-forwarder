@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (c) 2026 ImDella
 """Generate a C array and header from a binary file."""
 
 from __future__ import annotations

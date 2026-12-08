@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (c) 2026 ImDella
 """Unit tests for build_nsp.py, verify_nsp.py, loader/patch_hbloader.py, and gui.py."""
 
 from __future__ import annotations

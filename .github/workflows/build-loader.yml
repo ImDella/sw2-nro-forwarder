@@ -210,7 +210,7 @@ jobs:
           - **`loader_main`** — Only needed alongside `gui.py` / `build_nsp.py` on PC **if you want to forward `.nro` apps other than `/hbmenu.nro`** (e.g. Sphaira, Checkpoint, RetroArch, or custom launch arguments). If you only want `/hbmenu.nro` from PC, kaiHEN's stock `SD:/kaihen/bin/game/main` works out of the box.
 
           ### Licenses
-          - Python tool & C11 Switch 2 `.nro` app source: **MIT License**.
+          - Python tool & C11 Switch 2 `.nro` app source: **GNU General Public License v2.0 only (`GPL-2.0-only`)**.
           - `loader_main` & embedded forwarder binary: built from `ouncebrew/ounce-hbloader` & `switchbrew/nx-hbloader` (**ISC License**), linked with `libounce`.
           EOF
           )

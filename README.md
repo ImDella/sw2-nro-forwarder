@@ -148,6 +148,8 @@ Each generated `.nsp` follows the unencrypted 3-NCA layout supported by SeedSwap
 
 ## License
 
-- Python scripts, Desktop GUI, & C11 Switch 2 `.nro` app source (`nro/source/`): **MIT License** ([`LICENSE`](LICENSE)).
-- `loader_main` binary & embedded loader inside `sw2-nro-forwarder.nro`: built from [`ouncebrew/ounce-hbloader`](https://github.com/ouncebrew/ounce-hbloader) and [`switchbrew/nx-hbloader`](https://github.com/switchbrew/nx-hbloader) (**ISC License**), linked with [`libounce`](https://github.com/ouncebrew/libounce).
+Copyright (c) 2026 ImDella
+
+- Python scripts, Desktop GUI, & C11 Switch 2 `.nro` app source (`nro/source/`): **GNU General Public License v2.0 only (`GPL-2.0-only`)** ([`LICENSE`](LICENSE)).
+- `loader_main` binary & embedded loader inside `sw2-nro-forwarder.nro`: built from [`ouncebrew/ounce-hbloader`](https://github.com/ouncebrew/ounce-hbloader) and [`switchbrew/nx-hbloader`](https://github.com/switchbrew/nx-hbloader) (**ISC License**, see [`loader/LICENSE-hbloader.md`](loader/LICENSE-hbloader.md)), linked with [`libounce`](https://github.com/ouncebrew/libounce) (**ISC License**).
 - Vendored `stb_*` headers ([`nro/third_party/`](nro/third_party)): **MIT / Public Domain** ([`LICENSE-stb.txt`](nro/third_party/LICENSE-stb.txt)).

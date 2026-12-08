@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (c) 2026 ImDella
+ */
 #ifndef SW2_UI_H
 #define SW2_UI_H
 

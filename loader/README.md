@@ -32,4 +32,4 @@ docker run --rm -v "$PWD/ounce-hbloader:/work" -w /work ounce-devkit make -C swi
 cp ounce-hbloader/build/clean/main loader_main
 ```
 
-> **License:** `loader_main` is built from [`ouncebrew/ounce-hbloader`](https://github.com/ouncebrew/ounce-hbloader) / [`switchbrew/nx-hbloader`](https://github.com/switchbrew/nx-hbloader) (**ISC License**).
+> **License:** `patch_hbloader.py` is licensed under **GPL-2.0-only** ([`../LICENSE`](../LICENSE)). The compiled `loader_main` binary is built from [`ouncebrew/ounce-hbloader`](https://github.com/ouncebrew/ounce-hbloader) / [`switchbrew/nx-hbloader`](https://github.com/switchbrew/nx-hbloader) (**ISC License**, see [`LICENSE-hbloader.md`](LICENSE-hbloader.md)).

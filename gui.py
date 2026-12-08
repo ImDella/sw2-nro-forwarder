@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (c) 2026 ImDella
 """Modern Obsidian Dark Desktop GUI for building and verifying Switch 2 custom .nsp packages."""
 
 from __future__ import annotations

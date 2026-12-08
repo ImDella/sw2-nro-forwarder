@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Copyright (c) 2026 ImDella
+ */
 #include "nsp_core.h"
 
 #include "lz4_min.h"
